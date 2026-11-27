@@ -155,8 +155,13 @@ def run_interactive(cloth, use_dense, wind_default, max_frames=None):
         "grab": None,
     }
 
-    mesh = ps.register_surface_mesh("cloth", V, cloth.F, smooth_shade=True)
-    mesh.set_color((0.35, 0.55, 0.80))
+    # Spring-only scenes (single-spring-horizontal, horizontal-chain, net) have
+    # no faces, and polyscope can't build a surface mesh from none; they are
+    # drawn as the spring network alone.
+    mesh = None
+    if cloth.F.size:
+        mesh = ps.register_surface_mesh("cloth", V, cloth.F, smooth_shade=True)
+        mesh.set_color((0.35, 0.55, 0.80))
     net = ps.register_curve_network("springs", V, E, radius=0.0015)
     net.set_color((0.1, 0.1, 0.1))
     pinned_pc = ps.register_point_cloud("pinned", V[b], radius=0.008)
@@ -240,7 +245,8 @@ def run_interactive(cloth, use_dense, wind_default, max_frames=None):
         if state["simulating"] or state["grab"] is not None:
             do_step()
 
-        mesh.update_vertex_positions(state["Ucur"])
+        if mesh is not None:
+            mesh.update_vertex_positions(state["Ucur"])
         net.update_node_positions(state["Ucur"])
         pinned_pc.update_point_positions(state["Ucur"][b])
 
